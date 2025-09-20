@@ -3,4 +3,4 @@ Implementation of the Stochastic Approximation Mean Shift (SAMS) clustering algo
 
 Reference:
 
-Ollivier Hyrien and Andrea Baran (2016). Fast Nonparametric Density-Based Clustering of Large Data Sets Using a Stochastic Approximation Mean-Shift Algorithm. J Comput Graph Stat . 2016 ; 25(3): 899–916. doi:10.1080/10618600.2015.1051625.
+   Ollivier Hyrien and Andrea Baran (2016). Fast Nonparametric Density-Based Clustering of Large Data Sets Using a Stochastic Approximation Mean-Shift Algorithm. J Comput Graph Stat . 2016 ; 25(3): 899–916. doi:10.1080/10618600.2015.1051625.
