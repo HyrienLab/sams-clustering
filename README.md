@@ -6,5 +6,7 @@ Ollivier Hyrien and Andrea Baran (2016). Fast Nonparametric Density-Based Cluste
 
 Link: https://www.tandfonline.com/doi/abs/10.1080/10618600.2015.1051625
 
+NCBI link: https://pmc.ncbi.nlm.nih.gov/articles/PMC5417725/pdf/nihms-814938.pdf
+
 Demo:
 https://huggingface.co/spaces/chnrui/sams-clustering-demo
