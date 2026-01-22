@@ -43,6 +43,8 @@ plot(Y, col = result$clusters + 1, pch = 19)
 points(result$cluster_centers, pch = 8, cex = 2, lwd = 2)
 ```
 
+![SAMS Clustering Results](rsams/man/figures/basic_clustering.png)
+
 ### Key Functions
 
 | Function | Description |
