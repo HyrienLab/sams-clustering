@@ -1,4 +1,6 @@
-# sams-clustering
+# Stochastic Approximation Mean-Shift (SAMS): a density-based nonparametric clustering algorithm
+
+### A scalable mean-shift for large datasets
 
 Implementation of the Stochastic Approximation Mean-Shift (SAMS) clustering algorithm proposed by Hyrien and Baran (2016). Mean-shift is an iterative procedure often used as a nonparametric clustering algorithm that defines clusters based on the modal regions of a density function. The algorithm is conceptually appealing and makes assumptions neither about the shape of the clusters nor about their number. However, with a complexity of O(n²) per iteration, it does not scale well to large datasets. SAMS performs density-based clustering much quicker than mean shift, yet delivers virtually identical results. This algorithm combines subsampling and a stochastic approximation procedure to achieve a potential complexity of O(n) at each step.
 
