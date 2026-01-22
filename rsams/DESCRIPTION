@@ -1,0 +1,18 @@
+Package: rsams
+Title: Stochastic Approximation Mean-Shift Clustering
+Version: 0.1.0
+Authors@R:
+    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
+Description: Implementation of the Stochastic Approximation Mean-Shift (SAMS)
+    algorithm for density-based clustering. Based on the methodology described
+    in Hyrien & Baran (2016). Supports adaptive bandwidths, parallel processing,
+    hierarchical clustering, and smart initialization strategies.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Imports:
+    parallel
+Suggests:
+    MASS,
+    scatterplot3d
