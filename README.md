@@ -1,12 +1,73 @@
 # sams-clustering
-Implementation of the Stochastic Approximation Mean Shift (SAMS) clustering algorithm proposed by Hyrien and Baran (2016). 
 
-**Reference:**
-Ollivier Hyrien and Andrea Baran (2016). Fast Nonparametric Density-Based Clustering of Large Data Sets Using a Stochastic Approximation Mean-Shift Algorithm. J Comput Graph Stat . 2016 ; 25(3): 899–916. doi:10.1080/10618600.2015.1051625.
+Implementation of the Stochastic Approximation Mean-Shift (SAMS) clustering algorithm proposed by Hyrien and Baran (2016).
 
-**Link:** https://www.tandfonline.com/doi/abs/10.1080/10618600.2015.1051625
+## rsams R Package
 
-**NCBI link:** https://pmc.ncbi.nlm.nih.gov/articles/PMC5417725/pdf/nihms-814938.pdf
+The `rsams` package provides a complete implementation of the SAMS algorithm with the following features:
 
-**Demo:**
+- **Adaptive bandwidths** - Automatic bandwidth selection based on local density
+- **Parallel processing** - Multi-core support for large datasets
+- **Smart initialization** - k-means++ style initialization for faster convergence
+- **k-NN refinement** - Optional post-processing to improve cluster assignments
+- **Hierarchical clustering** - Support for multi-scale analysis
+
+### Installation
+
+```r
+# Install from local source
+install.packages("rsams", repos = NULL, type = "source")
+
+# Or using devtools
+devtools::install_local("rsams")
+```
+
+### Quick Start
+
+```r
+library(rsams)
+
+# Generate sample data
+set.seed(123)
+data1 <- matrix(rnorm(200, mean = 0, sd = 0.5), ncol = 2)
+data2 <- matrix(rnorm(200, mean = 3, sd = 0.5), ncol = 2)
+Y <- rbind(data1, data2)
+
+# Run SAMS clustering
+result <- sams_cluster(Y,
+                       rho_k = 0.05,
+                       max_iter = 100,
+                       merge_threshold = 0.5,
+                       verbose = TRUE)
+
+# View results
+cat("Clusters found:", result$n_clusters, "\n")
+plot(Y, col = result$clusters + 1, pch = 19)
+points(result$cluster_centers, pch = 8, cex = 2, lwd = 2)
+```
+
+### Key Functions
+
+| Function | Description |
+|----------|-------------|
+| `sams_cluster()` | Main clustering function |
+| `sams_trajectory()` | Run SAMS for a single starting point |
+| `plot_clusters()` | Visualize clustering results |
+
+### Examples
+
+See the `rsams/inst/examples/` directory for detailed examples:
+- `basic_example.R` - Simple two-cluster demonstration
+- `hierarchical_example.R` - Multi-scale hierarchical clustering
+- `multidimensional_example.R` - Higher-dimensional data
+
+## Reference
+
+Ollivier Hyrien and Andrea Baran (2016). Fast Nonparametric Density-Based Clustering of Large Data Sets Using a Stochastic Approximation Mean-Shift Algorithm. *Journal of Computational and Graphical Statistics*, 25(3): 899–916. doi:10.1080/10618600.2015.1051625
+
+- [Taylor & Francis](https://www.tandfonline.com/doi/abs/10.1080/10618600.2015.1051625)
+- [PubMed Central (PDF)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5417725/pdf/nihms-814938.pdf)
+
+## Demo
+
 https://huggingface.co/spaces/chnrui/sams-clustering-demo
