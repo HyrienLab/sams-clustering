@@ -15,11 +15,8 @@ The `rsams` package provides a complete implementation of the SAMS algorithm wit
 ### Installation
 
 ```r
-# Install from local source
-install.packages("rsams", repos = NULL, type = "source")
-
-# Or using devtools
-devtools::install_local("rsams")
+# Install from GitHub
+devtools::install_github("HyrienLab/sams-clustering", subdir = "rsams")
 ```
 
 ### Quick Start
@@ -67,7 +64,3 @@ Ollivier Hyrien and Andrea Baran (2016). Fast Nonparametric Density-Based Cluste
 
 - [Taylor & Francis](https://www.tandfonline.com/doi/abs/10.1080/10618600.2015.1051625)
 - [PubMed Central (PDF)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5417725/pdf/nihms-814938.pdf)
-
-## Demo
-
-https://huggingface.co/spaces/chnrui/sams-clustering-demo
