@@ -45,6 +45,17 @@ points(result$cluster_centers, pch = 8, cex = 2, lwd = 2)
 
 ![SAMS Clustering Results](rsams/man/figures/basic_clustering.png)
 
+### Trajectory Convergence
+
+The SAMS algorithm iteratively moves each point toward its local density mode. The `plot_trajectories()` function visualizes this convergence process:
+
+```r
+# Visualize how points converge to cluster modes
+plot_trajectories(result, n_trajectories = 80)
+```
+
+![SAMS Trajectory Convergence](rsams/man/figures/trajectory_convergence.png)
+
 ### Key Functions
 
 | Function | Description |
@@ -52,6 +63,7 @@ points(result$cluster_centers, pch = 8, cex = 2, lwd = 2)
 | `sams_cluster()` | Main clustering function |
 | `sams_trajectory()` | Run SAMS for a single starting point |
 | `plot_clusters()` | Visualize clustering results |
+| `plot_trajectories()` | Visualize convergence trajectories |
 
 ### Examples
 
