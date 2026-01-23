@@ -63,6 +63,20 @@ plot_trajectories(result, n_trajectories = 80)
 SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This allows significant reduction of the amount of computation and speed up computing time for large datasets:
 
 ```r
+library(rsams)
+library(MASS)
+
+set.seed(123)
+
+# Generate 5 clusters with 5000 points each
+n <- 5000
+data1 <- matrix(rnorm(2 * n, mean = 0, sd = 0.25), ncol = 2)
+data2 <- matrix(rnorm(2 * n, mean = 1.5, sd = 0.5), ncol = 2)
+data3 <- matrix(rnorm(2 * n, mean = -1.5, sd = 0.75), ncol = 2)
+data4 <- MASS::mvrnorm(n, mu = c(2, -2), Sigma = matrix(c(0.5, -0.35, -0.35, 0.5), 2))
+data5 <- MASS::mvrnorm(n, mu = c(-1.5, 1.5), Sigma = matrix(c(0.5, 0.35, 0.35, 0.5), 2))
+Y <- rbind(data1, data2, data3, data4, data5)
+
 # Step 0: Initial fine-grained clustering
 result <- sams_cluster(Y, rho_k = 0.001, max_iter = 50,
                        merge_threshold = 0.1, use_parallel = TRUE)
@@ -126,9 +140,23 @@ cov_mat <- make_cov(sd_cluster, correlations[5])
 Y_list[[5]] <- MASS::mvrnorm(n = n_per_cluster, mu = center, Sigma = cov_mat)
 Y <- do.call(rbind, Y_list)
 
-# Run SAMS clustering
-result <- sams_cluster(Y, rho_k = 0.01, max_iter = 200, max_jump = 0.05,
-                       merge_threshold = 0.3, use_parallel = TRUE)
+# Step 0: Initial fine-grained clustering
+result <- sams_cluster(Y, rho_k = 0.005, max_iter = 100, max_jump = 0.02,
+                       merge_threshold = 0.15, use_parallel = TRUE)
+
+# Step 1: Cluster the cluster centers
+result2 <- sams_cluster(Y, X = result$cluster_centers, rho_k = 0.05,
+                        max_iter = 500, max_jump = 0.1,
+                        merge_threshold = 0.3, use_parallel = TRUE)
+
+# Step 2: Cluster the meta-cluster centers
+result3 <- sams_cluster(Y, X = result2$cluster_centers, rho_k = 0.1,
+                        max_iter = 1000, max_jump = 0.2,
+                        merge_threshold = 0.5, use_parallel = TRUE)
+
+# Map original points to final clusters
+clusters_step1 <- result2$clusters[result$clusters]
+clusters_final <- result3$clusters[clusters_step1]
 ```
 
 ![A 3D Example](rsams/man/figures/multidimensional_example.png)
