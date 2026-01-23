@@ -84,6 +84,55 @@ clusters_final <- result3$clusters[clusters_step1]
 
 ![Acceleration Through Iterative Meta Clustering](rsams/man/figures/hierarchical_example.png)
 
+### A 3D Example
+
+Clustering 5 Gaussian clusters in 3D: 4 at the vertices of a tetrahedron and 1 at the center, each with 2000 points and different correlation structures.
+
+```r
+library(rsams)
+library(MASS)
+
+set.seed(123)
+
+n_per_cluster <- 2000
+sd_cluster <- 0.3
+
+# Vertices of a regular tetrahedron + center
+vertices <- matrix(c(
+  1,  1,  1,
+  1, -1, -1,
+ -1,  1, -1,
+ -1, -1,  1
+), nrow = 4, byrow = TRUE)
+center <- c(0, 0, 0)
+
+# Covariance matrix with correlation rho
+make_cov <- function(sd, rho) {
+  cov_mat <- matrix(rho * sd^2, nrow = 3, ncol = 3)
+  diag(cov_mat) <- sd^2
+  cov_mat
+}
+
+# Different correlations for each cluster
+correlations <- c(0, 0.3, -0.3, 0.2, -0.2)
+
+# Generate data
+Y_list <- list()
+for (i in 1:4) {
+  cov_mat <- make_cov(sd_cluster, correlations[i])
+  Y_list[[i]] <- MASS::mvrnorm(n = n_per_cluster, mu = vertices[i, ], Sigma = cov_mat)
+}
+cov_mat <- make_cov(sd_cluster, correlations[5])
+Y_list[[5]] <- MASS::mvrnorm(n = n_per_cluster, mu = center, Sigma = cov_mat)
+Y <- do.call(rbind, Y_list)
+
+# Run SAMS clustering
+result <- sams_cluster(Y, rho_k = 0.01, max_iter = 200, max_jump = 0.05,
+                       merge_threshold = 0.3, use_parallel = TRUE)
+```
+
+![A 3D Example](rsams/man/figures/multidimensional_example.png)
+
 ### Key Functions
 
 | Function | Description |
