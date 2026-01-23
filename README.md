@@ -60,7 +60,7 @@ plot_trajectories(result, n_trajectories = 80)
 
 ### Hierarchical Clustering
 
-SAMS supports multi-scale hierarchical clustering by iteratively clustering the cluster centers from the previous level. This allows automatic discovery of structure at different resolutions:
+SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This allows significant reduction of the amount of computation and speed up computing time for large datasets:
 
 ![Hierarchical Clustering](rsams/man/figures/hierarchical_example.png)
 
