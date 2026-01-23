@@ -58,11 +58,31 @@ plot_trajectories(result, n_trajectories = 80)
 
 ![SAMS Trajectory Convergence](rsams/man/figures/trajectory_convergence.png)
 
-### Hierarchical Clustering
+### Acceleration Through Iterative Meta Clustering
 
 SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This allows significant reduction of the amount of computation and speed up computing time for large datasets:
 
-![Hierarchical Clustering](rsams/man/figures/hierarchical_example.png)
+```r
+# Step 0: Initial fine-grained clustering
+result <- sams_cluster(Y, rho_k = 0.001, max_iter = 50,
+                       merge_threshold = 0.1, use_parallel = TRUE)
+
+# Step 1: Cluster the cluster centers
+result2 <- sams_cluster(Y, X = result$cluster_centers,
+                        rho_k = 0.05, max_iter = 1000,
+                        merge_threshold = 0.25, use_parallel = TRUE)
+
+# Step 2: Cluster the meta-cluster centers
+result3 <- sams_cluster(Y, X = result2$cluster_centers,
+                        rho_k = 0.5, max_iter = 10000,
+                        merge_threshold = 1, use_parallel = TRUE)
+
+# Map original points to final clusters
+clusters_step1 <- result2$clusters[result$clusters]
+clusters_final <- result3$clusters[clusters_step1]
+```
+
+![Acceleration Through Iterative Meta Clustering](rsams/man/figures/hierarchical_example.png)
 
 ### Key Functions
 
