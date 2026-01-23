@@ -58,6 +58,12 @@ plot_trajectories(result, n_trajectories = 80)
 
 ![SAMS Trajectory Convergence](rsams/man/figures/trajectory_convergence.png)
 
+### Hierarchical Clustering
+
+SAMS supports multi-scale hierarchical clustering by iteratively clustering the cluster centers from the previous level. This allows automatic discovery of structure at different resolutions:
+
+![Hierarchical Clustering](rsams/man/figures/hierarchical_example.png)
+
 ### Key Functions
 
 | Function | Description |
