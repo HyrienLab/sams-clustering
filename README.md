@@ -26,37 +26,30 @@ devtools::install_github("HyrienLab/sams-clustering", subdir = "rsams")
 ```r
 library(rsams)
 
-# Generate sample data
-set.seed(123)
-data1 <- matrix(rnorm(200, mean = 0, sd = 0.5), ncol = 2)
-data2 <- matrix(rnorm(200, mean = 3, sd = 0.5), ncol = 2)
+# Generate sample data: 2 clusters with 500 points each
+set.seed(42)
+data1 <- matrix(rnorm(500 * 2, mean = 0, sd = 0.5), ncol = 2)
+data2 <- matrix(rnorm(500 * 2, mean = 2, sd = 0.5), ncol = 2)
 Y <- rbind(data1, data2)
 
 # Run SAMS clustering
 result <- sams_cluster(Y,
                        rho_k = 0.05,
-                       max_iter = 100,
+                       max_iter = 200,
+                       max_jump = 0.05,
                        merge_threshold = 0.5,
-                       verbose = TRUE)
+                       use_parallel = TRUE)
 
 # View results
 cat("Clusters found:", result$n_clusters, "\n")
 plot(Y, col = result$clusters + 1, pch = 19)
-points(result$cluster_centers, pch = 8, cex = 2, lwd = 2)
+points(result$cluster_centers, pch = 4, cex = 2, lwd = 2)
+
+# Visualize trajectory convergence
+plot_trajectories(result)
 ```
 
 ![SAMS Clustering Results](rsams/man/figures/basic_clustering.png)
-
-### Trajectory Convergence
-
-The SAMS algorithm iteratively moves each point toward its local density mode. The `plot_trajectories()` function visualizes this convergence process:
-
-```r
-# Visualize how points converge to cluster modes
-plot_trajectories(result, n_trajectories = 80)
-```
-
-![SAMS Trajectory Convergence](rsams/man/figures/trajectory_convergence.png)
 
 ### Acceleration Through Iterative Meta Clustering
 
