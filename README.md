@@ -51,6 +51,41 @@ plot_trajectories(result)
 
 ![SAMS Clustering Results](rsams/man/figures/basic_clustering.png)
 
+### Non-Gaussian and Non-Convex Clusters
+
+SAMS can identify arbitrarily-shaped clusters:
+
+```r
+library(rsams)
+
+set.seed(123)
+
+# Generate non-Gaussian 2D mixture data
+# 1000 points: 35% banana-shaped, 65% skewed
+data <- generate_nongaussian_2d(n = 1000, prop_banana = 0.35, seed = 123)
+Y <- data$Y
+
+# Step 0: Initial fine-grained clustering
+result <- sams_cluster(Y, rho_k = 0.02, max_iter = 200, max_jump = 0.02,
+                       merge_threshold = 0.2, use_parallel = TRUE)
+
+# Step 1: Cluster the cluster centers
+result2 <- sams_cluster(Y, X = result$cluster_centers, rho_k = 0.1,
+                        max_iter = 1000, max_jump = 0.1,
+                        merge_threshold = 0.5, use_parallel = TRUE)
+
+# Step 2: Cluster the meta-cluster centers
+result3 <- sams_cluster(Y, X = result2$cluster_centers, rho_k = 0.5,
+                        max_iter = 3000, max_jump = 0.2,
+                        merge_threshold = 1.5, use_parallel = TRUE)
+
+# Map original points to final clusters
+clusters_step1 <- result2$clusters[result$clusters]
+clusters_final <- result3$clusters[clusters_step1]
+```
+
+![Non-Gaussian and Non-Convex Clusters](rsams/man/figures/nongaussian_example.png)
+
 ### Acceleration Through Iterative Meta Clustering
 
 SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This allows significant reduction of the amount of computation and speed up computing time for large datasets:
@@ -90,41 +125,6 @@ clusters_final <- result3$clusters[clusters_step1]
 ```
 
 ![Acceleration Through Iterative Meta Clustering](rsams/man/figures/hierarchical_example.png)
-
-### Non-Gaussian Clusters
-
-SAMS can cluster arbitrarily-shaped distributions. This example demonstrates clustering a banana-shaped cluster and a skewed distribution:
-
-```r
-library(rsams)
-
-set.seed(123)
-
-# Generate non-Gaussian 2D mixture data
-# 1000 points: 35% banana-shaped, 65% skewed
-data <- generate_nongaussian_2d(n = 1000, prop_banana = 0.35, seed = 123)
-Y <- data$Y
-
-# Step 0: Initial fine-grained clustering
-result <- sams_cluster(Y, rho_k = 0.02, max_iter = 200, max_jump = 0.02,
-                       merge_threshold = 0.2, use_parallel = TRUE)
-
-# Step 1: Cluster the cluster centers
-result2 <- sams_cluster(Y, X = result$cluster_centers, rho_k = 0.1,
-                        max_iter = 1000, max_jump = 0.1,
-                        merge_threshold = 0.5, use_parallel = TRUE)
-
-# Step 2: Cluster the meta-cluster centers
-result3 <- sams_cluster(Y, X = result2$cluster_centers, rho_k = 0.5,
-                        max_iter = 3000, max_jump = 0.2,
-                        merge_threshold = 1.5, use_parallel = TRUE)
-
-# Map original points to final clusters
-clusters_step1 <- result2$clusters[result$clusters]
-clusters_final <- result3$clusters[clusters_step1]
-```
-
-![Non-Gaussian Clusters](rsams/man/figures/nongaussian_example.png)
 
 ### A 3D Example
 
