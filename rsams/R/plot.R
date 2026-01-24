@@ -519,3 +519,284 @@ plot_trajectories <- function(result,
 
   invisible(NULL)
 }
+
+#' Plot Clusters with ID Labels
+#'
+#' Visualizes clustering results with cluster IDs labeled at cluster centers.
+#' This helps identify which clusters may need re-clustering.
+#'
+#' @param result List. The result object from \code{sams_cluster}.
+#' @param Y Numeric matrix or NULL. The data that was clustered. If NULL,
+#'   uses result$X.
+#' @param pch Integer. Point character. Default is 19.
+#' @param cex Numeric. Point size. Default is 0.5.
+#' @param label_cex Numeric. Size of cluster ID labels. Default is 1.5.
+#' @param main Character. Plot title. Default is "Cluster IDs".
+#' @param show_sizes Logical. Whether to show cluster sizes in labels.
+#'   Default is TRUE.
+#' @param ... Additional arguments passed to \code{plot}.
+#'
+#' @return Invisibly returns a data frame with cluster IDs, sizes, and centers.
+#'
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' result <- sams_cluster(Y, merge_threshold = 0.5)
+#' plot_cluster_ids(result)
+#' }
+plot_cluster_ids <- function(result, Y = NULL, pch = 19, cex = 0.5,
+                              label_cex = 1.5, main = "Cluster IDs",
+                              show_sizes = TRUE, ...) {
+
+  if (is.null(Y)) {
+    Y <- result$X
+  }
+
+  if (is.null(Y)) {
+    stop("Data Y must be provided or result must contain X.")
+  }
+
+  Y <- as.matrix(Y)
+  if (ncol(Y) != 2) {
+    stop("plot_cluster_ids currently only supports 2D data.")
+  }
+
+  clusters <- result$clusters
+  n_clusters <- result$n_clusters
+  centers <- result$cluster_centers
+
+  # Cluster sizes
+  cluster_sizes <- table(clusters)
+
+  # Colors
+  colors <- clusters + 1
+
+  # Plot points
+  graphics::plot(Y[, 1], Y[, 2], col = colors, pch = pch, cex = cex,
+                 main = main, xlab = "X1", ylab = "X2", ...)
+
+  # Add cluster ID labels at centers
+  for (k in 1:n_clusters) {
+    if (show_sizes) {
+      label <- sprintf("%d (n=%d)", k, cluster_sizes[as.character(k)])
+    } else {
+      label <- as.character(k)
+    }
+
+    # Draw white background for label
+    graphics::text(centers[k, 1], centers[k, 2], label,
+                   cex = label_cex, col = "white", font = 2)
+    graphics::text(centers[k, 1], centers[k, 2], label,
+                   cex = label_cex, col = "black", font = 2)
+  }
+
+  # Return cluster info
+  cluster_info <- data.frame(
+    cluster_id = 1:n_clusters,
+    size = as.numeric(cluster_sizes[as.character(1:n_clusters)]),
+    center_x = centers[, 1],
+    center_y = centers[, 2]
+  )
+
+  invisible(cluster_info)
+}
+
+#' Re-cluster Specific Clusters
+#'
+#' Re-runs SAMS clustering on points assigned to specific clusters, then
+#' updates the original clustering result with the new sub-clusters.
+#' Useful for refining clusters that appear to contain multiple groups.
+#'
+#' @param result List. The result object from \code{sams_cluster}.
+#' @param Y Numeric matrix. The original data that was clustered.
+#' @param cluster_ids Integer vector. IDs of clusters to re-cluster.
+#' @param rho_k Numeric. Learning rate parameter for re-clustering.
+#'   Default is 0.02.
+#' @param max_iter Integer. Maximum iterations for re-clustering.
+#'   Default is 100.
+#' @param max_jump Numeric. Maximum step size for re-clustering.
+#'   Default is 0.02.
+#' @param merge_threshold Numeric. Merge threshold for re-clustering.
+#'   Default is 0.2.
+#' @param use_parallel Logical. Whether to use parallel computation.
+#'   Default is TRUE.
+#' @param verbose Logical. Whether to print progress. Default is TRUE.
+#' @param ... Additional arguments passed to \code{sams_cluster}.
+#'
+#' @return A list with the same structure as \code{sams_cluster} output,
+#'   with updated cluster assignments. Also includes:
+#'   \describe{
+#'     \item{original_n_clusters}{Number of clusters before re-clustering.}
+#'     \item{reclustered_ids}{The cluster IDs that were re-clustered.}
+#'     \item{recluster_mapping}{Data frame showing how original clusters
+#'       were split into new clusters.}
+#'   }
+#'
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' # Initial clustering
+#' result <- sams_cluster(Y, merge_threshold = 0.5)
+#'
+#' # View cluster IDs to identify which need re-clustering
+#' plot_cluster_ids(result)
+#'
+#' # Re-cluster clusters 2 and 5
+#' result_updated <- recluster(result, Y, cluster_ids = c(2, 5))
+#'
+#' # View updated results
+#' plot_cluster_ids(result_updated)
+#' }
+recluster <- function(result, Y, cluster_ids,
+                      rho_k = 0.02, max_iter = 100, max_jump = 0.02,
+                      merge_threshold = 0.2, use_parallel = TRUE,
+                      verbose = TRUE, ...) {
+
+  Y <- as.matrix(Y)
+  n <- nrow(Y)
+  clusters <- result$clusters
+  original_n_clusters <- result$n_clusters
+
+  # Validate cluster_ids
+  invalid_ids <- cluster_ids[!cluster_ids %in% 1:original_n_clusters]
+  if (length(invalid_ids) > 0) {
+    stop(sprintf("Invalid cluster IDs: %s. Valid IDs are 1 to %d.",
+                 paste(invalid_ids, collapse = ", "), original_n_clusters))
+  }
+
+  if (verbose) {
+    cat(sprintf("Re-clustering %d cluster(s): %s\n",
+                length(cluster_ids), paste(cluster_ids, collapse = ", ")))
+  }
+
+  # Initialize new clusters as copy of original
+  new_clusters <- clusters
+
+  # Track mapping from original to new cluster IDs
+  next_cluster_id <- original_n_clusters + 1
+  recluster_mapping <- data.frame(
+    original_cluster = integer(),
+    new_cluster = integer(),
+    n_points = integer()
+  )
+
+  # Re-cluster each specified cluster
+  for (cid in cluster_ids) {
+    # Get points in this cluster
+    idx <- which(clusters == cid)
+    n_in_cluster <- length(idx)
+
+    if (n_in_cluster < 2) {
+      if (verbose) {
+        cat(sprintf("  Cluster %d has only %d point(s), skipping.\n",
+                    cid, n_in_cluster))
+      }
+      recluster_mapping <- rbind(recluster_mapping, data.frame(
+        original_cluster = cid,
+        new_cluster = cid,
+        n_points = n_in_cluster
+      ))
+      next
+    }
+
+    if (verbose) {
+      cat(sprintf("\n  Re-clustering cluster %d (%d points)...\n", cid, n_in_cluster))
+    }
+
+    # Extract subset of data
+    Y_subset <- Y[idx, , drop = FALSE]
+
+    # Run SAMS on subset
+    sub_result <- sams_cluster(
+      Y = Y_subset,
+      rho_k = rho_k,
+      max_iter = max_iter,
+      max_jump = max_jump,
+      merge_threshold = merge_threshold,
+      use_parallel = use_parallel,
+      verbose = verbose,
+      ...
+    )
+
+    n_sub_clusters <- sub_result$n_clusters
+
+    if (verbose) {
+      cat(sprintf("  Found %d sub-cluster(s) in cluster %d\n",
+                  n_sub_clusters, cid))
+    }
+
+    if (n_sub_clusters == 1) {
+      # No split, keep original cluster ID
+      recluster_mapping <- rbind(recluster_mapping, data.frame(
+        original_cluster = cid,
+        new_cluster = cid,
+        n_points = n_in_cluster
+      ))
+    } else {
+      # Assign new cluster IDs to sub-clusters
+      # First sub-cluster keeps original ID, others get new IDs
+      for (sub_cid in 1:n_sub_clusters) {
+        sub_idx <- idx[sub_result$clusters == sub_cid]
+        n_sub <- length(sub_idx)
+
+        if (sub_cid == 1) {
+          # Keep original cluster ID for first sub-cluster
+          new_cid <- cid
+        } else {
+          # Assign new cluster ID
+          new_cid <- next_cluster_id
+          next_cluster_id <- next_cluster_id + 1
+        }
+
+        new_clusters[sub_idx] <- new_cid
+
+        recluster_mapping <- rbind(recluster_mapping, data.frame(
+          original_cluster = cid,
+          new_cluster = new_cid,
+          n_points = n_sub
+        ))
+      }
+    }
+  }
+
+  # Renumber clusters to be consecutive 1, 2, 3, ...
+  unique_clusters <- sort(unique(new_clusters))
+  cluster_renumber <- setNames(seq_along(unique_clusters), unique_clusters)
+  new_clusters <- as.integer(cluster_renumber[as.character(new_clusters)])
+
+  # Update mapping with renumbered IDs
+  recluster_mapping$new_cluster_renumbered <- as.integer(
+    cluster_renumber[as.character(recluster_mapping$new_cluster)]
+  )
+
+  # Compute new cluster centers
+  new_n_clusters <- length(unique_clusters)
+  new_centers <- matrix(NA, nrow = new_n_clusters, ncol = ncol(Y))
+
+  for (k in 1:new_n_clusters) {
+    k_idx <- which(new_clusters == k)
+    new_centers[k, ] <- colMeans(Y[k_idx, , drop = FALSE])
+  }
+
+  # Build updated result
+  updated_result <- list(
+    clusters = new_clusters,
+    n_clusters = new_n_clusters,
+    cluster_centers = new_centers,
+    X = Y,
+    final_positions = result$final_positions,
+    trajectories = result$trajectories,
+    original_n_clusters = original_n_clusters,
+    reclustered_ids = cluster_ids,
+    recluster_mapping = recluster_mapping
+  )
+
+  if (verbose) {
+    cat(sprintf("\nRe-clustering complete: %d -> %d clusters\n",
+                original_n_clusters, new_n_clusters))
+  }
+
+  updated_result
+}

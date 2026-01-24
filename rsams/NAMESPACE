@@ -2,8 +2,10 @@
 
 export(compute_kde)
 export(generate_nongaussian_2d)
+export(plot_cluster_ids)
 export(plot_clusters)
 export(plot_density)
 export(plot_trajectories)
+export(recluster)
 export(sams_cluster)
 export(sams_trajectory)
