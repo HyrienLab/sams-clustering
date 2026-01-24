@@ -9,6 +9,7 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+import matplotlib.pyplot as plt
 import time
 
 from pysams import sams_cluster
@@ -389,9 +390,11 @@ if 'Y' in st.session_state and 'result' in st.session_state:
     matched_labels = np.array([cluster_mapping[c] for c in result_clusters])
 
     # Create color map based on true labels
-    colors = px.colors.qualitative.Set1
+    # Use matplotlib tab10 colors (compatible with both matplotlib and plotly)
+    cmap = plt.colormaps['tab10']
     true_unique = np.unique(true_labels)
-    color_map = {str(c): colors[(i) % len(colors)] for i, c in enumerate(true_unique)}
+    # Generate colors as RGBA tuples for matplotlib
+    colors = [cmap(i % 10) for i in range(max(len(true_unique), result.n_clusters) + 1)]
 
     # Visualizations
     if Y.shape[1] == 2:
@@ -400,39 +403,34 @@ if 'Y' in st.session_state and 'result' in st.session_state:
 
         with col1:
             st.subheader("Original Data (True Labels)")
-            fig1 = go.Figure()
+            fig1, ax1 = plt.subplots(figsize=(8, 6))
             for i, label in enumerate(np.unique(true_labels)):
                 mask = true_labels == label
-                fig1.add_trace(go.Scatter(
-                    x=Y[mask, 0], y=Y[mask, 1],
-                    mode='markers',
-                    marker=dict(size=6, opacity=0.7, color=colors[i % len(colors)]),
-                    name=f'Cluster {label}'
-                ))
-            fig1.update_layout(title="Ground Truth", xaxis_title="X1", yaxis_title="X2")
-            st.plotly_chart(fig1, use_container_width=True)
+                ax1.scatter(Y[mask, 0], Y[mask, 1], s=10, alpha=0.7,
+                           color=colors[i], label=f'Cluster {label}')
+            ax1.set_xlabel('X1')
+            ax1.set_ylabel('X2')
+            ax1.set_title('Ground Truth')
+            ax1.legend()
+            st.pyplot(fig1)
+            plt.close(fig1)
 
         with col2:
             st.subheader("SAMS Clustering Results")
-            fig2 = go.Figure()
+            fig2, ax2 = plt.subplots(figsize=(8, 6))
             for i, label in enumerate(np.unique(matched_labels)):
                 mask = matched_labels == label
-                fig2.add_trace(go.Scatter(
-                    x=Y[mask, 0], y=Y[mask, 1],
-                    mode='markers',
-                    marker=dict(size=6, opacity=0.7, color=colors[i % len(colors)]),
-                    name=f'Cluster {label}'
-                ))
+                ax2.scatter(Y[mask, 0], Y[mask, 1], s=10, alpha=0.7,
+                           color=colors[i], label=f'Cluster {label}')
             # Add cluster centers
-            fig2.add_trace(go.Scatter(
-                x=result.cluster_centers[:, 0],
-                y=result.cluster_centers[:, 1],
-                mode='markers',
-                marker=dict(size=18, symbol='x', color='black', line=dict(width=3, color='white')),
-                name='Centers'
-            ))
-            fig2.update_layout(title=f"SAMS: {result.n_clusters} clusters", xaxis_title="X1", yaxis_title="X2")
-            st.plotly_chart(fig2, use_container_width=True)
+            ax2.scatter(result.cluster_centers[:, 0], result.cluster_centers[:, 1],
+                       s=200, c='black', marker='x', linewidths=3, label='Centers')
+            ax2.set_xlabel('X1')
+            ax2.set_ylabel('X2')
+            ax2.set_title(f'SAMS: {result.n_clusters} clusters')
+            ax2.legend()
+            st.pyplot(fig2)
+            plt.close(fig2)
 
         # Trajectory visualization
         st.subheader("Trajectory Convergence")
@@ -440,16 +438,10 @@ if 'Y' in st.session_state and 'result' in st.session_state:
         n_traj_show = min(50, len(result.trajectories))
         traj_indices = np.random.choice(len(result.trajectories), n_traj_show, replace=False)
 
-        fig3 = go.Figure()
+        fig3, ax3 = plt.subplots(figsize=(10, 8))
 
         # Background points
-        fig3.add_trace(go.Scatter(
-            x=Y[:, 0], y=Y[:, 1],
-            mode='markers',
-            marker=dict(size=3, color='lightgray', opacity=0.3),
-            name='Data points',
-            showlegend=True
-        ))
+        ax3.scatter(Y[:, 0], Y[:, 1], s=3, c='lightgray', alpha=0.3, label='Data points')
 
         # Trajectories
         for idx in traj_indices:
@@ -458,36 +450,28 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 valid = ~np.any(np.isnan(traj), axis=1)
                 traj_valid = traj[valid]
                 if len(traj_valid) > 1:
-                    matched_cluster = matched_labels[idx]
-                    traj_color = color_map.get(str(matched_cluster), colors[0])
-                    fig3.add_trace(go.Scatter(
-                        x=traj_valid[:, 0], y=traj_valid[:, 1],
-                        mode='lines',
-                        line=dict(width=1, color=traj_color),
-                        opacity=0.5,
-                        showlegend=False
-                    ))
+                    cluster_idx = (matched_labels[idx] - 1) % 10
+                    ax3.plot(traj_valid[:, 0], traj_valid[:, 1],
+                            linewidth=1, alpha=0.5, color=colors[cluster_idx])
 
         # Centers
-        fig3.add_trace(go.Scatter(
-            x=result.cluster_centers[:, 0],
-            y=result.cluster_centers[:, 1],
-            mode='markers',
-            marker=dict(size=15, symbol='diamond', color='black', line=dict(width=2, color='white')),
-            name='Centers'
-        ))
+        ax3.scatter(result.cluster_centers[:, 0], result.cluster_centers[:, 1],
+                   s=150, c='black', marker='D', edgecolors='white', linewidths=2, label='Centers')
 
-        fig3.update_layout(
-            title=f"Convergence Trajectories ({n_traj_show} shown)",
-            xaxis_title="X1",
-            yaxis_title="X2",
-            showlegend=True
-        )
-        st.plotly_chart(fig3, use_container_width=True)
+        ax3.set_xlabel('X1')
+        ax3.set_ylabel('X2')
+        ax3.set_title(f'Convergence Trajectories ({n_traj_show} shown)')
+        ax3.legend()
+        st.pyplot(fig3)
+        plt.close(fig3)
 
     else:
         # 3D visualization
         col1, col2 = st.columns(2)
+
+        # Convert matplotlib RGBA to hex for plotly
+        import matplotlib.colors as mcolors
+        colors_hex = [mcolors.to_hex(c) for c in colors]
 
         with col1:
             st.subheader("Original Data (True Labels)")
@@ -496,7 +480,7 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 color=true_labels.astype(str),
                 title="Ground Truth",
                 labels={'x': 'X1', 'y': 'X2', 'z': 'X3', 'color': 'Cluster'},
-                color_discrete_sequence=colors
+                color_discrete_sequence=colors_hex
             )
             fig1.update_traces(marker=dict(size=3, opacity=0.7))
             st.plotly_chart(fig1, use_container_width=True)
@@ -508,7 +492,7 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 color=matched_labels.astype(str),  # Use matched labels for consistent colors
                 title=f"SAMS: {result.n_clusters} clusters",
                 labels={'x': 'X1', 'y': 'X2', 'z': 'X3', 'color': 'Cluster'},
-                color_discrete_sequence=colors
+                color_discrete_sequence=colors_hex
             )
             fig2.update_traces(marker=dict(size=3, opacity=0.7))
 
