@@ -405,9 +405,9 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 color=true_labels.astype(str),
                 title="Ground Truth",
                 labels={'x': 'X1', 'y': 'X2', 'color': 'Cluster'},
-                color_discrete_map=color_map
+                color_discrete_sequence=colors
             )
-            fig1.update_traces(marker=dict(size=5, opacity=0.4))
+            fig1.update_traces(marker=dict(size=6, opacity=0.7))
             st.plotly_chart(fig1, use_container_width=True)
 
         with col2:
@@ -417,9 +417,9 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 color=matched_labels.astype(str),  # Use matched labels for consistent colors
                 title=f"SAMS: {result.n_clusters} clusters",
                 labels={'x': 'X1', 'y': 'X2', 'color': 'Cluster'},
-                color_discrete_map=color_map
+                color_discrete_sequence=colors
             )
-            fig2.update_traces(marker=dict(size=5, opacity=0.4))
+            fig2.update_traces(marker=dict(size=6, opacity=0.7))
 
             # Add cluster centers (plotted last to ensure visibility)
             fig2.add_trace(go.Scatter(
@@ -498,9 +498,9 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 color=true_labels.astype(str),
                 title="Ground Truth",
                 labels={'x': 'X1', 'y': 'X2', 'z': 'X3', 'color': 'Cluster'},
-                color_discrete_map=color_map
+                color_discrete_sequence=colors
             )
-            fig1.update_traces(marker=dict(size=2, opacity=0.4))
+            fig1.update_traces(marker=dict(size=3, opacity=0.7))
             st.plotly_chart(fig1, use_container_width=True)
 
         with col2:
@@ -510,9 +510,9 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                 color=matched_labels.astype(str),  # Use matched labels for consistent colors
                 title=f"SAMS: {result.n_clusters} clusters",
                 labels={'x': 'X1', 'y': 'X2', 'z': 'X3', 'color': 'Cluster'},
-                color_discrete_map=color_map
+                color_discrete_sequence=colors
             )
-            fig2.update_traces(marker=dict(size=2, opacity=0.4))
+            fig2.update_traces(marker=dict(size=3, opacity=0.7))
 
             # Add cluster centers (plotted last to ensure visibility)
             fig2.add_trace(go.Scatter3d(
