@@ -134,7 +134,13 @@ use_parallel = st.sidebar.checkbox(
 
 if use_parallel:
     import multiprocessing
-    max_cores = multiprocessing.cpu_count()
+    import os
+    # Use sched_getaffinity for accurate core count in containers (Linux)
+    # Falls back to cpu_count() on systems without it (macOS, Windows)
+    try:
+        max_cores = len(os.sched_getaffinity(0))
+    except AttributeError:
+        max_cores = multiprocessing.cpu_count()
     n_cores = st.sidebar.slider(
         "Number of cores",
         1, max_cores, max(1, max_cores - 1),
