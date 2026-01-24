@@ -400,40 +400,38 @@ if 'Y' in st.session_state and 'result' in st.session_state:
 
         with col1:
             st.subheader("Original Data (True Labels)")
-            fig1 = px.scatter(
-                x=Y[:, 0], y=Y[:, 1],
-                color=true_labels.astype(str),
-                title="Ground Truth",
-                labels={'x': 'X1', 'y': 'X2', 'color': 'Cluster'},
-                color_discrete_sequence=colors
-            )
-            fig1.update_traces(marker=dict(size=6, opacity=0.7))
+            fig1 = go.Figure()
+            for i, label in enumerate(np.unique(true_labels)):
+                mask = true_labels == label
+                fig1.add_trace(go.Scatter(
+                    x=Y[mask, 0], y=Y[mask, 1],
+                    mode='markers',
+                    marker=dict(size=6, opacity=0.7, color=colors[i % len(colors)]),
+                    name=f'Cluster {label}'
+                ))
+            fig1.update_layout(title="Ground Truth", xaxis_title="X1", yaxis_title="X2")
             st.plotly_chart(fig1, use_container_width=True)
 
         with col2:
             st.subheader("SAMS Clustering Results")
-            fig2 = px.scatter(
-                x=Y[:, 0], y=Y[:, 1],
-                color=matched_labels.astype(str),  # Use matched labels for consistent colors
-                title=f"SAMS: {result.n_clusters} clusters",
-                labels={'x': 'X1', 'y': 'X2', 'color': 'Cluster'},
-                color_discrete_sequence=colors
-            )
-            fig2.update_traces(marker=dict(size=6, opacity=0.7))
-
-            # Add cluster centers (plotted last to ensure visibility)
+            fig2 = go.Figure()
+            for i, label in enumerate(np.unique(matched_labels)):
+                mask = matched_labels == label
+                fig2.add_trace(go.Scatter(
+                    x=Y[mask, 0], y=Y[mask, 1],
+                    mode='markers',
+                    marker=dict(size=6, opacity=0.7, color=colors[i % len(colors)]),
+                    name=f'Cluster {label}'
+                ))
+            # Add cluster centers
             fig2.add_trace(go.Scatter(
                 x=result.cluster_centers[:, 0],
                 y=result.cluster_centers[:, 1],
                 mode='markers',
-                marker=dict(
-                    size=18,
-                    symbol='x',
-                    color='black',
-                    line=dict(width=3, color='white')
-                ),
+                marker=dict(size=18, symbol='x', color='black', line=dict(width=3, color='white')),
                 name='Centers'
             ))
+            fig2.update_layout(title=f"SAMS: {result.n_clusters} clusters", xaxis_title="X1", yaxis_title="X2")
             st.plotly_chart(fig2, use_container_width=True)
 
         # Trajectory visualization
