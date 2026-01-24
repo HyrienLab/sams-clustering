@@ -1,5 +1,191 @@
 # Plotting helper functions for SAMS clustering results
 
+#' Compute Kernel Density Estimate
+#'
+#' Computes the kernel density estimate at each data point using the same
+#' Gaussian kernel that the SAMS algorithm uses for clustering. This allows
+#' visualization of the density landscape that SAMS is optimizing.
+#'
+#' @param Y Numeric matrix. The data points (n x p).
+#' @param h Numeric vector or scalar. Bandwidth(s) for the Gaussian kernel.
+#'   If a vector, should have length n (adaptive bandwidths). If scalar,
+#'   used for all points. If NULL, automatically computed using the same
+#'   method as sams_cluster.
+#' @param eval_points Numeric matrix or NULL. Points at which to evaluate
+#'   the density. If NULL (default), evaluates at each point in Y.
+#' @param use_parallel Logical. Whether to use parallel computation.
+#'   Default is TRUE.
+#' @param n_cores Integer or NULL. Number of cores for parallel computation.
+#'
+#' @return Numeric vector of density estimates at each evaluation point.
+#'
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' # Generate data
+#' set.seed(123)
+#' Y <- rbind(
+#'   matrix(rnorm(500, mean = 0, sd = 0.5), ncol = 2),
+#'   matrix(rnorm(500, mean = 3, sd = 0.5), ncol = 2)
+#' )
+#'
+#' # Compute density
+#' density <- compute_kde(Y)
+#'
+#' # Plot with density shading
+#' plot_density(Y, density)
+#' }
+compute_kde <- function(Y, h = NULL, eval_points = NULL,
+                        use_parallel = TRUE, n_cores = NULL) {
+
+  Y <- as.matrix(Y)
+  n <- nrow(Y)
+  p <- ncol(Y)
+
+  if (is.null(eval_points)) {
+    eval_points <- Y
+  }
+  eval_points <- as.matrix(eval_points)
+  n_eval <- nrow(eval_points)
+
+  # Compute bandwidths if not provided
+  if (is.null(h)) {
+    # Use same method as sams_cluster
+    alpha_1 <- stats::sd(Y) * n^(-1 / (p + 4))
+    alpha_2 <- 0.5
+
+    # Pilot density estimate using k-NN
+    k_pilot <- min(50, n - 1)
+    f_pilot <- numeric(n)
+
+    for (i in 1:n) {
+      dists_sq <- rowSums(sweep(Y, 2, Y[i, ])^2)
+      dists_sq[i] <- Inf
+      nn_indices <- order(dists_sq)[1:k_pilot]
+      nn_sq_dist <- dists_sq[nn_indices] / alpha_1^2
+      kernel_vals <- exp(-nn_sq_dist / 2) / ((2 * pi)^(p / 2))
+      f_pilot[i] <- mean(kernel_vals)
+    }
+
+    # Adaptive bandwidth
+    beta_hat <- exp(mean(log(f_pilot + 1e-10)))
+    lambda_i <- (beta_hat / (f_pilot + 1e-10))^alpha_2
+    h <- lambda_i * alpha_1
+  }
+
+  # Ensure h is a vector
+  if (length(h) == 1) {
+    h <- rep(h, n)
+  }
+
+  # Compute KDE at evaluation points
+  density <- numeric(n_eval)
+
+  if (use_parallel && requireNamespace("parallel", quietly = TRUE)) {
+    if (is.null(n_cores)) {
+      n_cores <- parallel::detectCores() - 1
+    }
+
+    cl <- parallel::makeCluster(n_cores)
+    parallel::clusterExport(cl, c("Y", "h", "p", "n"), envir = environment())
+
+    density <- parallel::parSapply(cl, 1:n_eval, function(i) {
+      x <- eval_points[i, ]
+      dists_sq <- rowSums(sweep(Y, 2, x)^2)
+      kernel_vals <- exp(-dists_sq / (2 * h^2)) / ((2 * pi * h^2)^(p / 2))
+      mean(kernel_vals)
+    })
+
+    parallel::stopCluster(cl)
+
+  } else {
+    for (i in 1:n_eval) {
+      x <- eval_points[i, ]
+      dists_sq <- rowSums(sweep(Y, 2, x)^2)
+      kernel_vals <- exp(-dists_sq / (2 * h^2)) / ((2 * pi * h^2)^(p / 2))
+      density[i] <- mean(kernel_vals)
+    }
+  }
+
+  density
+}
+
+#' Plot Data with Density Shading
+#'
+#' Creates a scatter plot where points are colored/shaded according to
+#' their estimated density. This visualizes the density landscape that
+#' the SAMS algorithm uses for clustering.
+#'
+#' @param Y Numeric matrix. The data points (n x 2 for 2D data).
+#' @param density Numeric vector or NULL. Density values for each point.
+#'   If NULL, computed automatically using \code{compute_kde}.
+#' @param col_low Character. Color for low density regions. Default is light gray.
+#' @param col_high Character. Color for high density regions. Default is dark blue.
+#' @param pch Integer. Point character. Default is 19 (filled circle).
+#' @param cex Numeric. Point size. Default is 0.6.
+#' @param main Character. Plot title. Default is "Density Estimate".
+#' @param xlab Character. X-axis label. Default is "X1".
+#' @param ylab Character. Y-axis label. Default is "X2".
+#' @param ... Additional arguments passed to \code{plot}.
+#'
+#' @return Invisibly returns the density vector.
+#'
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' # Generate data
+#' set.seed(123)
+#' Y <- rbind(
+#'   matrix(rnorm(500, mean = 0, sd = 0.5), ncol = 2),
+#'   matrix(rnorm(500, mean = 3, sd = 0.5), ncol = 2)
+#' )
+#'
+#' # Plot with automatic density computation
+#' plot_density(Y)
+#'
+#' # Or compute density first for more control
+#' density <- compute_kde(Y)
+#' plot_density(Y, density, col_high = "red")
+#' }
+plot_density <- function(Y, density = NULL,
+                         col_low = "#E0E0E0", col_high = "#1a237e",
+                         pch = 19, cex = 0.6,
+                         main = "Density Estimate",
+                         xlab = "X1", ylab = "X2", ...) {
+
+  Y <- as.matrix(Y)
+
+  if (ncol(Y) != 2) {
+    stop("plot_density currently only supports 2D data.")
+  }
+
+  # Compute density if not provided
+  if (is.null(density)) {
+    cat("Computing kernel density estimate...\n")
+    density <- compute_kde(Y)
+  }
+
+  # Normalize density to [0, 1] for color mapping
+  density_norm <- (density - min(density)) / (max(density) - min(density) + 1e-10)
+
+  # Create color gradient
+  col_ramp <- grDevices::colorRampPalette(c(col_low, col_high))
+  n_colors <- 100
+  colors <- col_ramp(n_colors)
+
+  # Map density to colors
+  color_indices <- pmin(n_colors, pmax(1, ceiling(density_norm * n_colors)))
+  point_colors <- colors[color_indices]
+
+  # Plot
+  graphics::plot(Y[, 1], Y[, 2], col = point_colors, pch = pch, cex = cex,
+                 main = main, xlab = xlab, ylab = ylab, ...)
+
+  invisible(density)
+}
+
 #' Plot SAMS Clustering Results
 #'
 #' Visualizes clustering results from \code{sams_cluster} with automatic

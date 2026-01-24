@@ -47,7 +47,7 @@ sams_trajectory <- function(x0, Y, h, rho_k = 0.01, max_iter = 100,
                             stopping_rule = "gradient",
                             epsilon = NULL,
                             max_jump = NULL,
-                            verbose = FALSE) {
+                            verbose = TRUE) {
 
   n <- nrow(Y)
   p <- ncol(Y)
@@ -213,7 +213,7 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
                          bandwidth_subsample = NULL,
                          smart_init = NULL,
                          smart_init_method = "kmeans++",
-                         verbose = FALSE) {
+                         verbose = TRUE) {
 
   # If X is not provided, cluster all points in Y
   if (is.null(X)) {
@@ -570,43 +570,16 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
                               "Y", "h", "rho_k", "max_iter", "max_jump"),
                             envir = environment())
 
-    # Process points in parallel with progress tracking
-    if (verbose) {
-      # Process in batches to show progress
-      batch_size <- max(1, floor(n_X_init / 10))  # 10 progress updates
-      n_batches <- ceiling(n_X_init / batch_size)
+    # Process in batches to show progress
+    batch_size <- max(1, floor(n_X_init / 10))  # 10 progress updates
+    n_batches <- ceiling(n_X_init / batch_size)
 
-      for (batch in 1:n_batches) {
-        start_idx <- (batch - 1) * batch_size + 1
-        end_idx <- min(batch * batch_size, n_X_init)
-        batch_indices <- start_idx:end_idx
+    for (batch in 1:n_batches) {
+      start_idx <- (batch - 1) * batch_size + 1
+      end_idx <- min(batch * batch_size, n_X_init)
+      batch_indices <- start_idx:end_idx
 
-        batch_results <- parallel::parLapply(cl, batch_indices, function(i) {
-          sams_trajectory(
-            x0 = X_init[i, ],
-            Y = Y,
-            h = h,
-            rho_k = rho_k,
-            max_iter = max_iter,
-            max_jump = max_jump,
-            verbose = FALSE
-          )
-        })
-
-        # Store results
-        for (idx in seq_along(batch_indices)) {
-          results[[batch_indices[idx]]] <- batch_results[[idx]]
-        }
-
-        cat(sprintf("Processed points %d-%d of %d (%.1f%% complete)\n",
-                    start_idx, end_idx, n_X_init, 100 * end_idx / n_X_init))
-      }
-
-      cat(sprintf("All %d initialization points processed successfully.\n", n_X_init))
-
-    } else {
-      # Process all at once without progress
-      results <- parallel::parLapply(cl, 1:n_X_init, function(i) {
+      batch_results <- parallel::parLapply(cl, batch_indices, function(i) {
         sams_trajectory(
           x0 = X_init[i, ],
           Y = Y,
@@ -617,18 +590,23 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
           verbose = FALSE
         )
       })
+
+      # Store results
+      for (idx in seq_along(batch_indices)) {
+        results[[batch_indices[idx]]] <- batch_results[[idx]]
+      }
+
+      cat(sprintf("  %d%% complete\n", round(100 * batch / n_batches)))
     }
 
     parallel::stopCluster(cl)
 
   } else {
     # SERIAL PROCESSING OF DATA POINTS
-    for (i in 1:n_X_init) {
-      if (verbose && i %% 100 == 0) {
-        cat(sprintf("Processing point %d of %d (%.1f%% complete)\n",
-                    i, n_X_init, 100 * i / n_X_init))
-      }
+    cat("Processing points sequentially...\n")
+    report_interval <- max(1, floor(n_X_init / 10))
 
+    for (i in 1:n_X_init) {
       results[[i]] <- sams_trajectory(
         x0 = X_init[i, ],
         Y = Y,
@@ -638,9 +616,11 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
         max_jump = max_jump,
         verbose = FALSE
       )
-    }
 
-    if (verbose) cat(sprintf("All %d initialization points processed successfully.\n", n_X_init))
+      if (i %% report_interval == 0) {
+        cat(sprintf("  %d%% complete\n", round(100 * i / n_X_init)))
+      }
+    }
   }
 
   # Extract final positions from initialization points

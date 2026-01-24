@@ -18,7 +18,7 @@ sams_trajectory(
   stopping_rule = "gradient",
   epsilon = NULL,
   max_jump = NULL,
-  verbose = FALSE
+  verbose = TRUE
 )
 }
 \arguments{

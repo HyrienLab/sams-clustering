@@ -21,7 +21,7 @@ sams_cluster(
   bandwidth_subsample = NULL,
   smart_init = NULL,
   smart_init_method = "kmeans++",
-  verbose = FALSE
+  verbose = TRUE
 )
 }
 \arguments{
