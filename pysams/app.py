@@ -9,7 +9,10 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
+plt.ioff()  # Disable interactive mode
 import time
 
 from pysams import sams_cluster
@@ -412,8 +415,7 @@ if 'Y' in st.session_state and 'result' in st.session_state:
             ax1.set_ylabel('X2')
             ax1.set_title('Ground Truth')
             ax1.legend()
-            st.pyplot(fig1)
-            plt.close(fig1)
+            st.pyplot(fig1, clear_figure=True, use_container_width=True)
 
         with col2:
             st.subheader("SAMS Clustering Results")
@@ -429,14 +431,15 @@ if 'Y' in st.session_state and 'result' in st.session_state:
             ax2.set_ylabel('X2')
             ax2.set_title(f'SAMS: {result.n_clusters} clusters')
             ax2.legend()
-            st.pyplot(fig2)
-            plt.close(fig2)
+            st.pyplot(fig2, clear_figure=True, use_container_width=True)
 
         # Trajectory visualization
         st.subheader("Trajectory Convergence")
 
         n_traj_show = min(50, len(result.trajectories))
-        traj_indices = np.random.choice(len(result.trajectories), n_traj_show, replace=False)
+        # Use fixed seed for consistent trajectory selection across re-renders
+        rng = np.random.RandomState(42)
+        traj_indices = rng.choice(len(result.trajectories), n_traj_show, replace=False)
 
         fig3, ax3 = plt.subplots(figsize=(10, 8))
 
@@ -463,8 +466,7 @@ if 'Y' in st.session_state and 'result' in st.session_state:
         ax3.set_ylabel('X2')
         ax3.set_title(f'Convergence Trajectories ({n_traj_show} shown)')
         ax3.legend()
-        st.pyplot(fig3)
-        plt.close(fig3)
+        st.pyplot(fig3, clear_figure=True, use_container_width=True)
 
     else:
         # 3D visualization
