@@ -1,0 +1,41 @@
+name: Deploy to Hugging Face Spaces
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'pysams/**'
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Prepare deployment files
+        run: |
+          mkdir -p hf-deploy
+
+          # Copy README with HF frontmatter
+          cp pysams/README_HF.md hf-deploy/README.md
+
+          # Copy app and requirements
+          cp pysams/app.py hf-deploy/
+          cp pysams/requirements.txt hf-deploy/
+
+          # Copy pysams package
+          cp -r pysams/pysams hf-deploy/
+
+      - name: Push to Hugging Face Spaces
+        uses: JacobLinCool/huggingface-spaces-sync@v1
+        with:
+          github-path: hf-deploy
+          hf-username: ${{ vars.HF_USERNAME }}
+          hf-space-name: ${{ vars.HF_SPACE_NAME }}
+          hf-token: ${{ secrets.HF_TOKEN }}
