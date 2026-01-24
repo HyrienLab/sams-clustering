@@ -16,7 +16,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          lfs: true
 
       - name: Prepare deployment files
         run: |
@@ -33,9 +32,15 @@ jobs:
           cp -r pysams/pysams hf-deploy/
 
       - name: Push to Hugging Face Spaces
-        uses: JacobLinCool/huggingface-spaces-sync@v1
-        with:
-          github-path: hf-deploy
-          hf-username: ${{ vars.HF_USERNAME }}
-          hf-space-name: ${{ vars.HF_SPACE_NAME }}
-          hf-token: ${{ secrets.HF_TOKEN }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USERNAME: ${{ vars.HF_USERNAME }}
+          HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME }}
+        run: |
+          cd hf-deploy
+          git init
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -m "Deploy from GitHub Actions"
+          git push --force https://${HF_USERNAME}:${HF_TOKEN}@huggingface.co/spaces/${HF_USERNAME}/${HF_SPACE_NAME} main
