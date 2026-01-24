@@ -91,6 +91,41 @@ clusters_final <- result3$clusters[clusters_step1]
 
 ![Acceleration Through Iterative Meta Clustering](rsams/man/figures/hierarchical_example.png)
 
+### Non-Gaussian Clusters
+
+SAMS can cluster arbitrarily-shaped distributions. This example demonstrates clustering a banana-shaped cluster and a skewed distribution:
+
+```r
+library(rsams)
+
+set.seed(123)
+
+# Generate non-Gaussian 2D mixture data
+# 1000 points: 35% banana-shaped, 65% skewed
+data <- generate_nongaussian_2d(n = 1000, prop_banana = 0.35, seed = 123)
+Y <- data$Y
+
+# Step 0: Initial fine-grained clustering
+result <- sams_cluster(Y, rho_k = 0.02, max_iter = 200, max_jump = 0.02,
+                       merge_threshold = 0.2, use_parallel = TRUE)
+
+# Step 1: Cluster the cluster centers
+result2 <- sams_cluster(Y, X = result$cluster_centers, rho_k = 0.1,
+                        max_iter = 1000, max_jump = 0.1,
+                        merge_threshold = 0.5, use_parallel = TRUE)
+
+# Step 2: Cluster the meta-cluster centers
+result3 <- sams_cluster(Y, X = result2$cluster_centers, rho_k = 0.5,
+                        max_iter = 3000, max_jump = 0.2,
+                        merge_threshold = 1.5, use_parallel = TRUE)
+
+# Map original points to final clusters
+clusters_step1 <- result2$clusters[result$clusters]
+clusters_final <- result3$clusters[clusters_step1]
+```
+
+![Non-Gaussian Clusters](rsams/man/figures/nongaussian_example.png)
+
 ### A 3D Example
 
 Clustering 5 Gaussian clusters in 3D: 4 at the vertices of a tetrahedron and 1 at the center, each with 2000 points and different correlation structures.
@@ -160,6 +195,7 @@ clusters_final <- result3$clusters[clusters_step1]
 |----------|-------------|
 | `sams_cluster()` | Main clustering function |
 | `sams_trajectory()` | Run SAMS for a single starting point |
+| `generate_nongaussian_2d()` | Generate non-Gaussian test data |
 | `plot_clusters()` | Visualize clustering results |
 | `plot_trajectories()` | Visualize convergence trajectories |
 
@@ -167,6 +203,7 @@ clusters_final <- result3$clusters[clusters_step1]
 
 See the `rsams/inst/examples/` directory for detailed examples:
 - `basic_example.R` - Simple two-cluster demonstration
+- `nongaussian_example.R` - Non-Gaussian clusters (banana-shaped and skewed)
 - `hierarchical_example.R` - Multi-scale hierarchical clustering
 - `multidimensional_example.R` - Higher-dimensional data
 
