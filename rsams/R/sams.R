@@ -385,30 +385,40 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
         parallel::clusterExport(cl, c("Y_bandwidth_matrix", "h_pilot", "p", "k_actual"),
                                 envir = environment())
 
-        chunk_size <- ceiling(n_bandwidth / n_cores)
-        chunk_list <- split(1:n_bandwidth, ceiling(seq_along(1:n_bandwidth) / chunk_size))
+        # Process in batches to show progress
+        batch_size <- max(1, ceiling(n_bandwidth / 10))
+        n_batches <- ceiling(n_bandwidth / batch_size)
+        f_pilot_subsample <- numeric(n_bandwidth)
 
-        f_pilot_list <- parallel::parLapply(cl, chunk_list, function(chunk_indices) {
-          f_vals <- numeric(length(chunk_indices))
+        # Initialize progress bar
+        pb <- utils::txtProgressBar(min = 0, max = n_batches, style = 3)
 
-          for (idx in seq_along(chunk_indices)) {
-            i <- chunk_indices[idx]
+        for (batch in 1:n_batches) {
+          start_idx <- (batch - 1) * batch_size + 1
+          end_idx <- min(batch * batch_size, n_bandwidth)
+          batch_indices <- start_idx:end_idx
+
+          batch_results <- parallel::parLapply(cl, batch_indices, function(i) {
             diff_matrix <- sweep(Y_bandwidth_matrix, 2, Y_bandwidth_matrix[i, ])
             sq_distances <- rowSums(diff_matrix^2)
             sq_distances[i] <- Inf
             nn_indices <- order(sq_distances)[1:k_actual]
             nn_sq_dist <- sq_distances[nn_indices] / h_pilot^2
             kernel_vals <- exp(-nn_sq_dist / 2) / ((2 * pi)^(p / 2))
-            f_vals[idx] <- sum(kernel_vals)
-          }
-          f_vals
-        })
+            sum(kernel_vals)
+          })
 
+          f_pilot_subsample[batch_indices] <- unlist(batch_results)
+          utils::setTxtProgressBar(pb, batch)
+        }
+
+        close(pb)
         parallel::stopCluster(cl)
-        f_pilot_subsample <- unlist(f_pilot_list)
 
       } else {
-        # Serial k-NN approximation
+        # Serial k-NN approximation with progress bar
+        pb <- utils::txtProgressBar(min = 0, max = n_bandwidth, style = 3)
+
         for (i in 1:n_bandwidth) {
           diff_matrix <- sweep(Y_bandwidth_matrix, 2, Y_bandwidth_matrix[i, ])
           sq_distances <- rowSums(diff_matrix^2)
@@ -418,10 +428,10 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
           kernel_vals <- exp(-nn_sq_dist / 2) / ((2 * pi)^(p / 2))
           f_pilot_subsample[i] <- sum(kernel_vals)
 
-          if (verbose && i %% max(1, floor(n_bandwidth / 10)) == 0) {
-            cat(sprintf("  Bandwidth computation: %.1f%% complete\n", 100 * i / n_bandwidth))
-          }
+          utils::setTxtProgressBar(pb, i)
         }
+
+        close(pb)
       }
 
       f_pilot_subsample <- f_pilot_subsample / k_actual
@@ -442,27 +452,34 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
         parallel::clusterExport(cl, c("Y_bandwidth_matrix", "h_pilot", "p"),
                                 envir = environment())
 
-        chunk_list <- split(1:n_bandwidth, ceiling(seq_along(1:n_bandwidth) / chunk_size))
+        # Process in batches to show progress
+        f_pilot_subsample <- numeric(n_bandwidth)
+        pb <- utils::txtProgressBar(min = 0, max = n_chunks, style = 3)
 
-        f_pilot_list <- parallel::parLapply(cl, chunk_list, function(chunk_indices) {
-          f_vals <- numeric(length(chunk_indices))
+        for (chunk in 1:n_chunks) {
+          start_idx <- (chunk - 1) * chunk_size + 1
+          end_idx <- min(chunk * chunk_size, n_bandwidth)
+          chunk_indices <- start_idx:end_idx
 
-          for (idx in seq_along(chunk_indices)) {
-            i <- chunk_indices[idx]
+          chunk_results <- parallel::parLapply(cl, chunk_indices, function(i) {
             diff_matrix <- sweep(Y_bandwidth_matrix, 2, Y_bandwidth_matrix[i, ])
             sq_distances <- rowSums(diff_matrix^2) / h_pilot^2
             kernel_vals <- exp(-sq_distances / 2) / ((2 * pi)^(p / 2))
             kernel_vals[i] <- 0
-            f_vals[idx] <- sum(kernel_vals)
-          }
-          f_vals
-        })
+            sum(kernel_vals)
+          })
 
+          f_pilot_subsample[chunk_indices] <- unlist(chunk_results)
+          utils::setTxtProgressBar(pb, chunk)
+        }
+
+        close(pb)
         parallel::stopCluster(cl)
-        f_pilot_subsample <- unlist(f_pilot_list)
 
       } else {
-        # Serial version
+        # Serial version with progress bar
+        pb <- utils::txtProgressBar(min = 0, max = n_chunks, style = 3)
+
         for (chunk in 1:n_chunks) {
           start_idx <- (chunk - 1) * chunk_size + 1
           end_idx <- min(chunk * chunk_size, n_bandwidth)
@@ -476,11 +493,10 @@ sams_cluster <- function(Y, X = NULL, h = NULL, rho_k = 0.01, max_iter = 100,
             f_pilot_subsample[i] <- sum(kernel_vals)
           }
 
-          if (verbose && chunk %% max(1, floor(n_chunks / 10)) == 0) {
-            cat(sprintf("  Bandwidth computation: %.1f%% complete\n",
-                        100 * chunk / n_chunks))
-          }
+          utils::setTxtProgressBar(pb, chunk)
         }
+
+        close(pb)
       }
 
       f_pilot_subsample <- f_pilot_subsample / (n_bandwidth - 1)
