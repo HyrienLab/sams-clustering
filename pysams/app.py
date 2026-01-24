@@ -454,9 +454,10 @@ if 'Y' in st.session_state and 'result' in st.session_state:
                     ax3.plot(traj_valid[:, 0], traj_valid[:, 1],
                             linewidth=1, alpha=0.5, color=colors[cluster_idx])
 
-        # Centers
+        # Centers - draw last with high zorder to ensure visibility
         ax3.scatter(result.cluster_centers[:, 0], result.cluster_centers[:, 1],
-                   s=150, c='black', marker='D', edgecolors='white', linewidths=2, label='Centers')
+                   s=150, c='black', marker='D', edgecolors='white', linewidths=2,
+                   label='Centers', zorder=10)
 
         ax3.set_xlabel('X1')
         ax3.set_ylabel('X2')
