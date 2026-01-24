@@ -38,7 +38,7 @@ jobs:
           HF_SPACE_NAME: ${{ vars.HF_SPACE_NAME }}
         run: |
           cd hf-deploy
-          git init
+          git init -b main
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
           git add .
