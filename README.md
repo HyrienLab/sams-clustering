@@ -4,6 +4,8 @@
 
 **Stochastic Approximation Mean-Shift (SAMS)** is a nonparametric, density-based clustering algorithm developed by the [Hyrien Lab](https://research.fredhutch.org/hyrien/en.html) and described in detail in Hyrien and Baran (2016). Mean-shift (MS) is an iterative procedure often used as a nonparametric clustering algorithm that defines clusters based on the modal regions of a density function. The algorithm is conceptually appealing and makes assumptions neither about the shape of the clusters nor about their number. However, with a complexity of O(n²) per iteration, it does not scale well to large datasets. SAMS performs density-based clustering much quicker than mean shift, yet delivers virtually identical results. This algorithm combines subsampling and a stochastic approximation procedure to achieve a potential complexity of O(n) at each step. Clusters may be arbitrarily-shaped (e.g., non-Gaussian or nonconvex). The number of clusters is automatically determined by the number of modes of the density estimate built from the data, and the presence of outliers has limited influence over clustering results.
 
+This repository includes two distinct packages that implementing SAMS: rsams implements it in R; pysams implements it in Python. The description below present the R package (rsams). ITs Python counterpart is 
+
 ## rsams R Package
 
 The `rsams` package provides a complete implementation of the SAMS algorithm with the following features:
@@ -11,8 +13,6 @@ The `rsams` package provides a complete implementation of the SAMS algorithm wit
 - **Adaptive bandwidths** - Automatic bandwidth selection based on local density
 - **Parallel processing** - Multi-core support for large datasets
 - **Smart initialization** - k-means++ style initialization for faster convergence
-- **k-NN refinement** - Optional post-processing to improve cluster assignments
-- **Hierarchical clustering** - Support for multi-scale analysis
 
 ### Installation
 
@@ -88,7 +88,7 @@ clusters_final <- result3$clusters[clusters_step1]
 
 ### Acceleration Through Iterative Meta Clustering
 
-SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This allows significant reduction of the amount of computation and speed up computing time for large datasets:
+SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This strategy yields significant reduction of the amount of computation and speed up computing time for large datasets:
 
 ```r
 library(rsams)
