@@ -1,4 +1,4 @@
-# Stochastic Approximation Mean-Shift (SAMS): a scalable density-based nonparametric clustering algorithm for large dataset
+# Stochastic Approximation Mean-Shift (SAMS): a scalable density-based nonparametric clustering algorithm for large datasets
 
 ### A scalable mean-shift for large datasets
 
