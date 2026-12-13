@@ -86,7 +86,7 @@ clusters_final <- result3$clusters[clusters_step1]
 
 ![Non-Gaussian and Non-Convex Clusters](rsams/man/figures/nongaussian_example.png)
 
-### Acceleration Through Iterative Meta Clustering
+### An Acceleration Strategy Using Iterative Meta Clustering
 
 SAMS can further accelerate clustering by iteratively clustering the cluster centers from the previous level (steps). This strategy yields significant reduction of the amount of computation and speed up computing time for large datasets:
 
